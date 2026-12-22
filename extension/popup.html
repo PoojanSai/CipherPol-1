@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CipherPol Verify</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div>
+        <div class="brand">CipherPol</div>
+        <div class="subtitle">Multimodal Fact Verification</div>
+      </div>
+      <span class="badge">MV3</span>
+    </header>
+
+    <main class="main">
+      <div class="field">
+        <label for="backend-url">CipherPol Backend URL</label>
+        <input id="backend-url" type="url" placeholder="http://localhost:3000" />
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" id="tab-text" class="tab active">Claim / Text</button>
+        <button type="button" id="tab-url" class="tab">Page URL</button>
+        <button type="button" id="tab-image" class="tab">Image URL</button>
+      </div>
+
+      <div id="section-image" class="field hidden">
+        <label for="image-url">Accessible Image URL (fallback: describe below)</label>
+        <input id="image-url" type="url" placeholder="https://..." />
+      </div>
+
+      <div id="section-url" class="field hidden">
+        <label for="source-url">Target Webpage / Article URL</label>
+        <input id="source-url" type="url" placeholder="https://..." />
+      </div>
+
+      <div class="field">
+        <label for="caption-input">Caption, Claim, or Focus Question</label>
+        <textarea
+          id="caption-input"
+          rows="4"
+          placeholder="Paste or edit the claim/caption you want CipherPol to verify..."
+        ></textarea>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="capture-btn" class="btn secondary">Capture Active Tab</button>
+        <button type="button" id="verify-btn" class="btn primary">Verify Now</button>
+      </div>
+
+      <div id="status-box" class="status hidden"></div>
+
+      <section id="result-card" class="result hidden">
+        <div class="result-top">
+          <span id="verdict-pill" class="verdict">VERDICT</span>
+          <span id="score-text" class="score">Evidence: --%</span>
+        </div>
+        <h2 id="verdict-headline" class="headline"></h2>
+        <p id="verdict-summary" class="summary"></p>
+        <ul id="findings-list" class="findings"></ul>
+        <a id="full-report-link" class="report-link" href="#" target="_blank" rel="noopener noreferrer">
+          View Full Report in CipherPol →
+        </a>
+      </section>
+    </main>
+
+    <footer class="footer">
+      Analytical signals only — not definitive legal proof. No browsing history is stored.
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

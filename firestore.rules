@@ -1,0 +1,236 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened global primitives
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 254
+        && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidScore(val) {
+      return (val is int || val is float) && val >= 0 && val <= 100;
+    }
+
+    function isValidStringArray(list, maxSize) {
+      return list is list
+        && list.size() <= maxSize
+        && (list.size() == 0 || list[0] is string);
+    }
+
+    function isValidMapArray(list, maxSize) {
+      return list is list
+        && list.size() <= maxSize
+        && (list.size() == 0 || list[0] is map);
+    }
+
+    function isValidTitleDetail(obj) {
+      return obj is map
+        && obj.keys().hasAll(['title', 'detail'])
+        && obj.keys().hasOnly(['title', 'detail'])
+        && obj.title is string && obj.title.size() <= 200
+        && obj.detail is string && obj.detail.size() <= 600;
+    }
+
+    function isValidStats(obj) {
+      return obj is map
+        && obj.keys().hasAll(['signalsEvaluated', 'sourcesCrossChecked', 'processingMs', 'pipelineMode'])
+        && obj.keys().hasOnly(['signalsEvaluated', 'sourcesCrossChecked', 'processingMs', 'pipelineMode'])
+        && (obj.signalsEvaluated is int || obj.signalsEvaluated is float)
+        && (obj.sourcesCrossChecked is int || obj.sourcesCrossChecked is float)
+        && (obj.processingMs is int || obj.processingMs is float)
+        && obj.pipelineMode is string && obj.pipelineMode.size() <= 100;
+    }
+
+    // 3. Entity Validation Blueprints (synchronized with firebase-blueprint.json)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_-]+$')
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && isValidEmail(data.email)
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data, userId, reportId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'createdAt', 'savedAt', 'modality', 'contentLabel',
+          'verdictHeadline', 'verdictSeverity', 'summary', 'aiScore',
+          'misinformationScore', 'confidenceLevel', 'confidenceNote',
+          'keySignals', 'claims', 'regions', 'likelyOrigin',
+          'metadataFindings', 'artifactNotes', 'signalMatrix',
+          'modelCandidates', 'stats', 'multiSourceVerification', 'groundedSources'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'createdAt', 'savedAt', 'modality', 'contentLabel',
+          'verdictHeadline', 'verdictSeverity', 'summary', 'aiScore',
+          'misinformationScore', 'confidenceLevel', 'confidenceNote',
+          'submittedText', 'submittedUrl', 'mediaUrl', 'fileMeta',
+          'keySignals', 'claims', 'regions', 'likelyOrigin',
+          'metadataFindings', 'artifactNotes', 'signalMatrix',
+          'modelCandidates', 'stats', 'multiSourceVerification', 'groundedSources',
+          'canonicalVerdict', 'evidenceScore', 'analysisStatus',
+          'imageAnalysis', 'visualIntelligence', 'claimAnalysis',
+          'externalEvidence', 'historicalInvestigation', 'geolocationInvestigation',
+          'crossVerification', 'finalExplanation', 'agentRunSummary',
+          'isSimulatedScenario', 'scenarioCategory'
+        ])
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 64
+        && data.id.matches('^[a-zA-Z0-9_-]+$')
+        && data.id == reportId
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_-]+$')
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.savedAt is timestamp
+        && data.modality in ['image', 'video', 'text', 'url']
+        && data.contentLabel is string && data.contentLabel.size() >= 1 && data.contentLabel.size() <= 240
+        && data.verdictHeadline is string && data.verdictHeadline.size() >= 1 && data.verdictHeadline.size() <= 200
+        && data.verdictSeverity in ['high_risk', 'caution', 'verified']
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000
+        && isValidScore(data.aiScore)
+        && isValidScore(data.misinformationScore)
+        && data.confidenceLevel in ['High', 'Medium', 'Low']
+        && data.confidenceNote is string && data.confidenceNote.size() <= 300
+        && (!('submittedText' in data) || (data.submittedText is string && data.submittedText.size() <= 4000))
+        && (!('submittedUrl' in data) || (data.submittedUrl is string && data.submittedUrl.size() <= 1000))
+        && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 1000 && !data.mediaUrl.matches('^data:.*')))
+        && (!('fileMeta' in data) || data.fileMeta is map)
+        && (!('canonicalVerdict' in data) || data.canonicalVerdict in ['TRUE', 'MISLEADING', 'FALSE', 'INSUFFICIENT_EVIDENCE'])
+        && (!('evidenceScore' in data) || isValidScore(data.evidenceScore))
+        && (!('analysisStatus' in data) || data.analysisStatus in ['completed', 'partial', 'failed'])
+        && (!('imageAnalysis' in data) || data.imageAnalysis is map)
+        && (!('visualIntelligence' in data) || data.visualIntelligence is map)
+        && (!('claimAnalysis' in data) || data.claimAnalysis is map)
+        && (!('externalEvidence' in data) || data.externalEvidence is map)
+        && (!('historicalInvestigation' in data) || data.historicalInvestigation is map)
+        && (!('geolocationInvestigation' in data) || data.geolocationInvestigation is map)
+        && (!('crossVerification' in data) || data.crossVerification is map)
+        && (!('finalExplanation' in data) || data.finalExplanation is map)
+        && (!('agentRunSummary' in data) || isValidMapArray(data.agentRunSummary, 12))
+        && (!('isSimulatedScenario' in data) || data.isSimulatedScenario is bool)
+        && (!('scenarioCategory' in data) || (data.scenarioCategory is string && data.scenarioCategory.size() <= 80))
+        && isValidStringArray(data.keySignals, 10)
+        && isValidMapArray(data.claims, 10)
+        && isValidMapArray(data.regions, 6)
+        && isValidTitleDetail(data.likelyOrigin)
+        && isValidTitleDetail(data.metadataFindings)
+        && isValidTitleDetail(data.artifactNotes)
+        && isValidMapArray(data.signalMatrix, 8)
+        && isValidMapArray(data.modelCandidates, 8)
+        && isValidStats(data.stats)
+        && isValidMapArray(data.multiSourceVerification, 6)
+        && isValidMapArray(data.groundedSources, 20);
+    }
+
+    // 4. Private User Profiles (PII isolated: owner-only get/create/update/delete; no list)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId);
+
+      // 5. User Verification Reports Subcollection (Master Gate checks parent user doc)
+      match /reports/{reportId} {
+        allow get: if isValidId(userId)
+          && isValidId(reportId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(reportId)
+          && isOwner(userId)
+          && isValidReport(incoming(), userId, reportId)
+          && incoming().savedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(reportId)
+          && isOwner(userId)
+          && isValidReport(incoming(), userId, reportId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().savedAt == existing().savedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['contentLabel', 'verdictHeadline', 'summary']);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(reportId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

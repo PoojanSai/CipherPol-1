@@ -1,0 +1,8 @@
+{
+  "name": "Cipherpol-0",
+  "description": "Generate light-themed multimodal misinformation detection and fact verification websites from reference images instantly.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

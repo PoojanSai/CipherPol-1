@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile synchronized with Firebase Authentication.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Primary verified email address (PII, owner-only)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Optional avatar URL from identity provider."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "VerificationReportRecord": {
+      "title": "VerificationReportRecord",
+      "description": "Saved CipherPol multimodal verification report belonging to a specific user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Unique report identifier matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "UID of the owning user."
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp when analysis ran."
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when report was stored."
+        },
+        "modality": {
+          "type": "string",
+          "enum": ["image", "video", "text", "url"],
+          "description": "Content modality analyzed."
+        },
+        "contentLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Short display label for the analyzed subject."
+        },
+        "verdictHeadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Primary verification verdict headline."
+        },
+        "verdictSeverity": {
+          "type": "string",
+          "enum": ["high_risk", "caution", "verified"],
+          "description": "Calibrated risk severity tier."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Executive analytical summary."
+        },
+        "aiScore": {
+          "type": "number",
+          "description": "Synthetic or AI manipulation score from 0 to 100."
+        },
+        "misinformationScore": {
+          "type": "number",
+          "description": "Misinformation risk score from 0 to 100."
+        },
+        "confidenceLevel": {
+          "type": "string",
+          "enum": ["High", "Medium", "Low"],
+          "description": "Calibrated confidence tier."
+        },
+        "confidenceNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Brief explanation of confidence tier."
+        },
+        "submittedText": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Optional submitted text claim or media caption."
+        },
+        "submittedUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional submitted article or post URL."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional non-data URL referencing preview media."
+        },
+        "keySignals": {
+          "type": "array",
+          "description": "Bounded list of concise signal strings (max 10)."
+        },
+        "claims": {
+          "type": "array",
+          "description": "Bounded list of extracted claim checks (max 10)."
+        },
+        "regions": {
+          "type": "array",
+          "description": "Bounded list of focal region findings (max 6)."
+        },
+        "likelyOrigin": {
+          "type": "object",
+          "description": "Origin hypothesis title and detail."
+        },
+        "metadataFindings": {
+          "type": "object",
+          "description": "Metadata finding title and detail."
+        },
+        "artifactNotes": {
+          "type": "object",
+          "description": "Artifact observation title and detail."
+        },
+        "signalMatrix": {
+          "type": "array",
+          "description": "Bounded list of signal probability rows (max 8)."
+        },
+        "modelCandidates": {
+          "type": "array",
+          "description": "Bounded list of generator/origin candidates (max 8)."
+        },
+        "stats": {
+          "type": "object",
+          "description": "Pipeline statistics map."
+        },
+        "multiSourceVerification": {
+          "type": "array",
+          "description": "Bounded list of verification layer results (max 6)."
+        },
+        "groundedSources": {
+          "type": "array",
+          "description": "Bounded list of grounded web citations (max 20)."
+        },
+        "fileMeta": {
+          "type": "object",
+          "description": "Optional lightweight file metadata map."
+        },
+        "canonicalVerdict": {
+          "type": "string",
+          "enum": ["TRUE", "MISLEADING", "FALSE", "INSUFFICIENT_EVIDENCE"],
+          "description": "Normalized canonical verification verdict."
+        },
+        "evidenceScore": {
+          "type": "number",
+          "description": "Evidence-support score from 0 to 100."
+        },
+        "analysisStatus": {
+          "type": "string",
+          "enum": ["completed", "partial", "failed"],
+          "description": "Pipeline completion state."
+        },
+        "imageAnalysis": { "type": "object", "description": "Section C image & metadata findings." },
+        "visualIntelligence": { "type": "object", "description": "Section D visual/OCR/geo intelligence." },
+        "claimAnalysis": { "type": "object", "description": "Section E extracted claims and entities." },
+        "externalEvidence": { "type": "object", "description": "Section F supporting and contradicting sources." },
+        "historicalInvestigation": { "type": "object", "description": "Section G historical reuse analysis." },
+        "geolocationInvestigation": { "type": "object", "description": "Section H geolocation findings." },
+        "crossVerification": { "type": "object", "description": "Section I cross-modal agreements & contradictions." },
+        "finalExplanation": { "type": "object", "description": "Section J rationale and limitations." },
+        "agentRunSummary": { "type": "array", "description": "Bounded execution summary for the 10 specialized agents." },
+        "isSimulatedScenario": { "type": "boolean", "description": "True when report came from an educational scenario." },
+        "scenarioCategory": { "type": "string", "maxLength": 80, "description": "Scenario category label if applicable." }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "createdAt",
+        "savedAt",
+        "modality",
+        "contentLabel",
+        "verdictHeadline",
+        "verdictSeverity",
+        "summary",
+        "aiScore",
+        "misinformationScore",
+        "confidenceLevel",
+        "confidenceNote",
+        "keySignals",
+        "claims",
+        "regions",
+        "likelyOrigin",
+        "metadataFindings",
+        "artifactNotes",
+        "signalMatrix",
+        "modelCandidates",
+        "stats",
+        "multiSourceVerification",
+        "groundedSources"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only private user profile document storing verified identity metadata."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/VerificationReportRecord" },
+      "description": "Owner-only subcollection of saved CipherPol verification reports (no base64 blobs)."
+    }
+  }
+}
